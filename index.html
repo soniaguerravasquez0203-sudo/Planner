@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Planner del equipo</title>
+<style>
+  :root{
+    --negro:#171717; --gris:#737373; --gris2:#a3a3a3; --linea:#e5e5e5;
+    --fondo:#fafafa; --blanco:#ffffff;
+    --rojo:#dc2626; --verde:#16a34a; --amarillo:#fbbf24;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","Helvetica Neue",Arial,system-ui,-apple-system,sans-serif;
+    background:var(--fondo);color:var(--negro);
+    -webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45;
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer;border:none;background:none}
+  .oculto{display:none !important}
+
+  /* Ingreso */
+  .ingreso{max-width:420px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:48px 24px}
+  .marca{height:4px;width:40px;background:var(--rojo);margin-bottom:24px}
+  h1{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+  .sub{color:var(--gris);font-size:14px;margin-top:8px}
+  .etq{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--gris);margin:32px 0 8px}
+  .campo{width:100%;border:1px solid #d4d4d4;background:var(--blanco);border-radius:10px;padding:12px 14px;font-size:16px;outline:none}
+  .campo:focus{border-color:var(--negro);box-shadow:0 0 0 2px var(--negro)}
+  .check{margin-top:16px;width:100%;display:flex;align-items:center;gap:12px;border:1px solid var(--linea);border-radius:10px;padding:12px 14px;text-align:left;background:var(--blanco)}
+  .check:hover{border-color:var(--gris2)}
+  .caja{width:20px;height:20px;border:1px solid #d4d4d4;border-radius:5px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;background:#fff}
+  .caja.on{background:var(--rojo);border-color:var(--rojo)}
+  .caja.on::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);margin-bottom:2px}
+  .principal{margin-top:24px;width:100%;background:var(--negro);color:#fff;border-radius:10px;padding:13px;font-size:16px;font-weight:600}
+  .principal:hover{background:var(--rojo)}
+  .aviso{margin-top:32px;border-left:2px solid var(--linea);padding-left:12px;font-size:12px;color:var(--gris2);line-height:1.6}
+  .error{color:var(--rojo);font-size:14px;margin-top:12px}
+
+  /* Estructura app */
+  header{position:sticky;top:0;z-index:5;background:var(--blanco);border-bottom:1px solid var(--linea)}
+  .barra{max-width:760px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;letter-spacing:-.01em}
+  .logo span.pin{width:4px;height:20px;background:var(--rojo);display:block}
+  .quien{color:var(--gris);font-size:14px}
+  .salir{color:var(--gris2);font-size:13px;font-weight:600}
+  .salir:hover{color:var(--rojo)}
+  .tabs{max-width:760px;margin:0 auto;padding:0 20px 8px;display:flex;gap:4px}
+  .tab{padding:6px 12px;border-radius:8px;font-size:14px;font-weight:500;color:var(--gris)}
+  .tab:hover{background:#f5f5f5}
+  .tab.on{background:var(--negro);color:#fff}
+  main{max-width:760px;margin:0 auto;padding:24px 20px 64px}
+  section{margin-bottom:24px}
+
+  .tarjeta{background:var(--blanco);border:1px solid var(--linea);border-radius:14px;padding:20px}
+  .tarjeta.negra{background:var(--negro);color:#fff;border-color:var(--negro)}
+  .fila{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+  .rotulo{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--gris2)}
+  .cifra{font-size:38px;font-weight:700;letter-spacing:-.03em;line-height:1;margin-top:4px}
+  .cifra small{font-size:19px;color:var(--gris2);font-weight:700}
+  .derecha{text-align:right;font-size:14px;color:var(--gris)}
+  .derecha b{color:var(--negro)}
+  .tarjeta.negra .derecha{color:#a3a3a3}
+  .barrap{display:flex;height:8px;border-radius:99px;overflow:hidden;background:#f0f0f0;margin-top:16px}
+  .barrap.fina{height:6px}
+  .alerta{margin-top:12px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--rojo)}
+  .tarjeta.negra .alerta{background:var(--rojo);color:#fff;padding:4px 8px;border-radius:5px;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+
+  /* Alta de pendientes */
+  .alta{background:var(--blanco);border:1px solid var(--linea);border-radius:14px;padding:12px}
+  .alta .arriba{display:flex;align-items:center;gap:8px}
+  .alta input.titulo{flex:1;min-width:0;border:none;background:none;outline:none;font-size:16px;padding:8px 4px}
+  .mas{width:36px;height:36px;flex:0 0 auto;border-radius:9px;background:var(--negro);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center}
+  .mas:hover{background:var(--rojo)}
+  .opciones{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid #f0f0f0;margin-top:12px;padding-top:12px}
+  .mini{border:1px solid var(--linea);border-radius:9px;padding:6px 8px;font-size:12px;font-weight:500;background:#fff;outline:none}
+  .mini:focus{border-color:var(--negro)}
+
+  .filtros{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 16px}
+  .chip{border-radius:99px;padding:6px 12px;font-size:12px;font-weight:600;background:#f0f0f0;color:var(--gris)}
+  .chip:hover{background:#e5e5e5}
+  .chip.on{background:var(--negro);color:#fff}
+
+  h2.titulo{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--gris2);margin-bottom:4px}
+  .vacio{color:var(--gris2);font-size:14px;padding:28px 0}
+
+  /* Pendientes */
+  .item{display:flex;align-items:flex-start;gap:12px;border-bottom:1px solid #f0f0f0;padding:12px 0}
+  .marcar{width:20px;height:20px;flex:0 0 auto;margin-top:2px;border:2px solid #d4d4d4;border-radius:99px;display:flex;align-items:center;justify-content:center;background:#fff}
+  .marcar:hover{border-color:var(--rojo)}
+  .marcar.on{background:var(--negro);border-color:var(--negro)}
+  .marcar.on::after{content:"";width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);margin-bottom:2px}
+  .cuerpo{flex:1;min-width:0}
+  .texto{font-size:14px;line-height:1.35;word-break:break-word}
+  .texto.lista{color:var(--gris2);text-decoration:line-through}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+  .tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;background:#f0f0f0;color:var(--gris);padding:2px 6px;border-radius:4px}
+  .tag.negro{background:var(--negro);color:#fff}
+  .tipo{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--gris2)}
+  .fecha{display:inline-flex;align-items:center;gap:5px;font-size:12px}
+  .punto{width:7px;height:7px;border-radius:99px;display:inline-block}
+  .proceso-btn{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;background:#f0f0f0;color:var(--gris);padding:2px 6px;border-radius:4px}
+  .proceso-btn.on{background:var(--rojo);color:#fff}
+  .acciones{display:flex;gap:4px;margin-top:2px;flex:0 0 auto}
+  .icono{color:#d4d4d4;font-size:13px;padding:2px 4px}
+  .icono:hover{color:var(--negro)}
+  .icono.borrar:hover{color:var(--rojo)}
+
+  .edita{border-bottom:1px solid #f0f0f0;padding:12px 0}
+  .edita .arriba{display:flex;gap:8px;align-items:center}
+  .edita input.titulo{flex:1;min-width:0;border:1px solid #d4d4d4;border-radius:9px;padding:8px 12px;font-size:14px;outline:none}
+  .edita input.titulo:focus{border-color:var(--negro)}
+  .guardar{background:var(--negro);color:#fff;border-radius:9px;padding:6px 12px;font-size:12px;font-weight:600}
+  .guardar:hover{background:var(--rojo)}
+
+  /* Tablero */
+  .rejilla{display:grid;gap:12px}
+  @media(min-width:640px){.rejilla{grid-template-columns:1fr 1fr}}
+  .persona{width:100%;text-align:left;background:var(--blanco);border:1px solid var(--linea);border-radius:14px;padding:16px}
+  .persona:hover{border-color:var(--negro)}
+  .persona .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .persona .nom{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;min-width:0}
+  .persona .pct{font-size:24px;font-weight:700;letter-spacing:-.02em;flex:0 0 auto}
+  .persona .pct small{font-size:13px;color:var(--gris2)}
+  .conteos{display:flex;gap:12px;margin-top:12px;font-size:12px;color:var(--gris)}
+  .conteos span{display:inline-flex;align-items:center;gap:5px}
+  .urgente{background:var(--blanco);border:1px solid #fecaca;border-radius:14px}
+  .urgente .u{display:flex;gap:12px;align-items:flex-start;padding:12px;border-bottom:1px solid #f0f0f0}
+  .urgente .u:last-child{border-bottom:none}
+  .u .quien{font-size:12px;color:var(--gris);margin-top:2px}
+  .linea-proc{margin-bottom:14px}
+  .linea-proc:last-child{margin-bottom:0}
+  .linea-proc .cab{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:6px}
+  .linea-proc .cab span:last-child{font-size:12px;color:var(--gris)}
+  .volver{font-size:14px;font-weight:500;color:var(--gris);margin-bottom:16px;display:inline-block}
+  .volver:hover{color:var(--negro)}
+  .actualizar{font-size:12px;font-weight:500;color:var(--gris)}
+  .actualizar:hover{color:var(--negro)}
+  .cab-seccion{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .nota-local{max-width:760px;margin:0 auto;padding:0 20px 40px;font-size:12px;color:var(--gris2);line-height:1.6;border-left:0}
+  .cargando{color:var(--gris2);font-size:14px;padding:28px 0;text-align:center}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ---------------------------------------------------------------
+   Modelo
+--------------------------------------------------------------- */
+const PROCESOS = [
+  { id:"comex",   nombre:"Comercio Exterior",              corto:"COMEX"  },
+  { id:"cnc",     nombre:"Compras No Comerciales",         corto:"CNC"    },
+  { id:"tecseg",  nombre:"TECSEG Desarrollo de Proveedores",corto:"TECSEG"},
+  { id:"general", nombre:"General",                        corto:"GENERAL"}
+];
+const corto = id => (PROCESOS.find(p=>p.id===id)||PROCESOS[3]).corto;
+
+const COLOR = {
+  verde:   {css:"#16a34a"},
+  amarillo:{css:"#fbbf24"},
+  rojo:    {css:"#dc2626"},
+  gris:    {css:"#d4d4d4"}
+};
+
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const slugify = s => s.trim().toLowerCase().normalize("NFD")
+  .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+
+function hoyISO(){
+  const d = new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function diasRestantes(fecha){
+  if(!fecha) return null;
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  return Math.round((new Date(fecha+"T00:00:00") - hoy)/86400000);
+}
+function semaforo(t){
+  if(t.estado==="completado") return "gris";
+  const d = diasRestantes(t.fecha);
+  if(d===null) return "verde";
+  if(d<0) return "rojo";
+  if(d<=3) return "amarillo";
+  return "verde";
+}
+function resumen(tareas){
+  const total = tareas.length;
+  const completadas = tareas.filter(t=>t.estado==="completado").length;
+  const abiertas = tareas.filter(t=>t.estado!=="completado");
+  const c = {verde:0,amarillo:0,rojo:0};
+  abiertas.forEach(t=>{ c[semaforo(t)]++; });
+  return {total, completadas, pendientes:abiertas.length, ...c,
+    avance: total===0 ? 0 : Math.round(completadas/total*100)};
+}
+function textoFecha(fecha){
+  if(!fecha) return "Sin fecha";
+  const d = diasRestantes(fecha);
+  if(d===0) return "Vence hoy";
+  if(d===1) return "Vence mañana";
+  if(d<0) return "Vencido hace "+Math.abs(d)+" d";
+  if(d<=7) return "Vence en "+d+" d";
+  const p = fecha.split("-");
+  return p[2]+"/"+p[1]+"/"+p[0].slice(2);
+}
+const ordenSem = {rojo:0, amarillo:1, verde:2, gris:3};
+
+/* ---------------------------------------------------------------
+   Base de datos: Supabase. Aquí es donde tu Planner guarda los
+   datos de verdad, compartidos entre todo tu equipo.
+--------------------------------------------------------------- */
+const SUPABASE_URL = "https://pwsccqnrptidkcelwuul.supabase.co";
+const SUPABASE_KEY = "sb_publishable__jKt9wfe9Sb3Wv1JcMSbhg_v0gTpSZw";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+function filaAPersona(fila){
+  return { slug: fila.slug, nombre: fila.nombre, esLider: !!fila.es_lider, tareas: fila.tareas || [] };
+}
+
+async function leerPersona(slug){
+  const { data, error } = await db.from("personas").select("*").eq("slug", slug).maybeSingle();
+  if(error || !data) return null;
+  return filaAPersona(data);
+}
+async function guardarPersona(p){
+  await db.from("personas").upsert({
+    slug: p.slug, nombre: p.nombre, es_lider: p.esLider, tareas: p.tareas
+  });
+}
+async function listarPersonas(){
+  const { data, error } = await db.from("personas").select("*").order("nombre");
+  if(error || !data) return [];
+  return data.map(filaAPersona);
+}
+
+/* ---------------------------------------------------------------
+   Estado
+--------------------------------------------------------------- */
+const estado = {
+  persona:null, vista:"personal", filtro:"todos", editando:null,
+  personas:[], cargandoEquipo:false, detalle:null, error:"", esLiderIngreso:false,
+  nuevoAbierto:false, borrador:{titulo:"",proceso:"comex",tipo:"proyecto",fecha:""},
+  entrando:false, nombreIngreso:""
+};
+
+const app = document.getElementById("app");
+
+/* ---------------------------------------------------------------
+   Piezas
+--------------------------------------------------------------- */
+function barra(r, fina){
+  const total = Math.max(r.total,1);
+  const seg = [
+    [r.completadas,"#171717"],
+    [r.verde,COLOR.verde.css],
+    [r.amarillo,COLOR.amarillo.css],
+    [r.rojo,COLOR.rojo.css]
+  ];
+  return '<div class="barrap'+(fina?" fina":"")+'">'+
+    seg.filter(s=>s[0]>0).map(s=>'<div style="width:'+(s[0]/total*100)+'%;background:'+s[1]+'"></div>').join("")+
+  '</div>';
+}
+
+function opcionesProceso(sel){
+  return PROCESOS.map(p=>'<option value="'+p.id+'"'+(p.id===sel?" selected":"")+'>'+esc(p.nombre)+'</option>').join("");
+}
+
+function pintarItem(t, soloLectura){
+  const s = semaforo(t);
+  const lista = t.estado==="completado";
+  return '<div class="item">'+
+    '<button class="marcar'+(lista?" on":"")+'" data-accion="'+(soloLectura?"nada":"toggle")+'" data-id="'+t.id+'" aria-label="Marcar"></button>'+
+    '<div class="cuerpo">'+
+      '<p class="texto'+(lista?" lista":"")+'">'+esc(t.titulo)+'</p>'+
+      '<div class="meta">'+
+        '<span class="tag">'+corto(t.proceso)+'</span>'+
+        (t.tipo?'<span class="tipo">'+esc(t.tipo)+'</span>':'')+
+        (!lista?'<span class="fecha" style="color:'+COLOR[s].css+'"><span class="punto" style="background:'+COLOR[s].css+'"></span>'+textoFecha(t.fecha)+'</span>':'')+
+        (!lista && !soloLectura?'<button class="proceso-btn'+(t.estado==="proceso"?" on":"")+'" data-accion="enproceso" data-id="'+t.id+'">En proceso</button>':'')+
+      '</div>'+
+    '</div>'+
+    (soloLectura?'':'<div class="acciones">'+
+      '<button class="icono" data-accion="editar" data-id="'+t.id+'" aria-label="Editar">Editar</button>'+
+      '<button class="icono borrar" data-accion="borrar" data-id="'+t.id+'" aria-label="Eliminar">Borrar</button>'+
+    '</div>')+
+  '</div>';
+}
+
+function pintarEdicion(t){
+  return '<div class="edita">'+
+    '<div class="arriba">'+
+      '<input class="titulo" id="ed-titulo" value="'+esc(t.titulo)+'" />'+
+      '<button class="icono" data-accion="cancelar-edicion" aria-label="Cancelar">Cancelar</button>'+
+    '</div>'+
+    '<div class="opciones" style="border:none;margin-top:8px;padding-top:0">'+
+      '<select class="mini" id="ed-proceso">'+opcionesProceso(t.proceso)+'</select>'+
+      '<select class="mini" id="ed-tipo">'+
+        '<option value="proyecto"'+(t.tipo==="proyecto"?" selected":"")+'>Proyecto</option>'+
+        '<option value="indicador"'+(t.tipo==="indicador"?" selected":"")+'>Indicador</option>'+
+      '</select>'+
+      '<input class="mini" type="date" id="ed-fecha" value="'+esc(t.fecha||"")+'" />'+
+      '<button class="guardar" data-accion="guardar-edicion" data-id="'+t.id+'">Guardar cambios</button>'+
+    '</div>'+
+  '</div>';
+}
+
+/* ---------------------------------------------------------------
+   Pantallas
+--------------------------------------------------------------- */
+function vistaIngreso(){
+  return '<div class="ingreso">'+
+    '<div class="marca"></div>'+
+    '<h1>Planner del equipo</h1>'+
+    '<p class="sub">Comercio Exterior, Compras No Comerciales y TECSEG, en una sola lista.</p>'+
+    '<label class="etq" for="nombre">Tu nombre</label>'+
+    '<input class="campo" id="nombre" placeholder="Sonia Guerra" autocomplete="off" value="'+esc(estado.nombreIngreso)+'" />'+
+    '<button class="check" data-accion="toggle-lider">'+
+      '<span class="caja'+(estado.esLiderIngreso?" on":"")+'"></span>'+
+      '<span style="font-size:14px">Entrar como líder del equipo</span>'+
+    '</button>'+
+    (estado.error?'<p class="error">'+esc(estado.error)+'</p>':'')+
+    '<button class="principal" data-accion="entrar">'+(estado.entrando?"Entrando…":"Entrar")+'</button>'+
+    '<p class="aviso">Sin contraseñas por ahora. Cada quien ve solo sus pendientes y la líder ve el tablero de todos. Es una separación de vista, no de seguridad, así que anota aquí trabajo, no información confidencial. Los datos se guardan compartidos para todo el equipo: lo que anotas aquí lo ve quien entre con el mismo nombre, desde cualquier computador.</p>'+
+  '</div>';
+}
+
+function vistaPersonal(){
+  const p = estado.persona;
+  const r = resumen(p.tareas);
+  const abiertas = p.tareas.filter(t=>t.estado!=="completado");
+  const listas = p.tareas.filter(t=>t.estado==="completado");
+  const visibles = (estado.filtro==="todos" ? abiertas : abiertas.filter(t=>t.proceso===estado.filtro))
+    .slice().sort((a,b)=>ordenSem[semaforo(a)]-ordenSem[semaforo(b)]);
+  const b = estado.borrador;
+
+  const pinta = t => estado.editando===t.id ? pintarEdicion(t) : pintarItem(t,false);
+
+  return '<section class="tarjeta">'+
+      '<div class="fila">'+
+        '<div><p class="rotulo">Mi avance</p><p class="cifra">'+r.avance+'<small>%</small></p></div>'+
+        '<div class="derecha"><p><b>'+r.pendientes+'</b> por hacer</p><p><b>'+r.completadas+'</b> completados</p></div>'+
+      '</div>'+
+      barra(r)+
+      (r.rojo>0?'<p class="alerta">'+r.rojo+(r.rojo===1?' pendiente vencido':' pendientes vencidos')+'</p>':'')+
+    '</section>'+
+
+    '<section class="alta">'+
+      '<div class="arriba">'+
+        '<input class="titulo" id="nuevo" placeholder="Anota un pendiente" value="'+esc(b.titulo)+'" autocomplete="off" />'+
+        '<button class="mas" data-accion="agregar" aria-label="Agregar pendiente">+</button>'+
+      '</div>'+
+      (estado.nuevoAbierto?'<div class="opciones">'+
+        '<select class="mini" id="n-proceso">'+opcionesProceso(b.proceso)+'</select>'+
+        (b.proceso!=="general"?'<select class="mini" id="n-tipo">'+
+          '<option value="proyecto"'+(b.tipo==="proyecto"?" selected":"")+'>Proyecto</option>'+
+          '<option value="indicador"'+(b.tipo==="indicador"?" selected":"")+'>Indicador</option>'+
+        '</select>':'')+
+        '<input class="mini" type="date" id="n-fecha" value="'+esc(b.fecha)+'" />'+
+      '</div>':'')+
+    '</section>'+
+
+    '<div class="filtros">'+
+      ['todos'].concat(PROCESOS.map(p=>p.id)).map(id=>
+        '<button class="chip'+(estado.filtro===id?" on":"")+'" data-accion="filtro" data-id="'+id+'">'+
+          (id==="todos"?"Todos":corto(id))+'</button>').join("")+
+    '</div>'+
+
+    '<section>'+
+      '<h2 class="titulo">Por hacer</h2>'+
+      (visibles.length===0
+        ? '<p class="vacio">Nada pendiente por aquí. Anota lo primero que tengas en la cabeza.</p>'
+        : visibles.map(pinta).join(""))+
+    '</section>'+
+
+    (listas.length>0?'<section><h2 class="titulo">Completados</h2>'+listas.map(pinta).join("")+'</section>':'');
+}
+
+function vistaTablero(){
+  if(estado.cargandoEquipo) return '<p class="cargando">Cargando el equipo…</p>';
+
+  if(estado.detalle){
+    const d = estado.personas.find(x=>x.slug===estado.detalle);
+    if(!d) { estado.detalle=null; return vistaTablero(); }
+    const r = resumen(d.tareas);
+    const abiertas = d.tareas.filter(t=>t.estado!=="completado")
+      .slice().sort((a,b)=>ordenSem[semaforo(a)]-ordenSem[semaforo(b)]);
+    const listas = d.tareas.filter(t=>t.estado==="completado");
+    return '<button class="volver" data-accion="volver">Volver al tablero</button>'+
+      '<section>'+
+        '<h1 style="font-size:24px">'+esc(d.nombre)+'</h1>'+
+        '<p class="sub">'+r.avance+'% de avance, '+r.pendientes+' por hacer, '+r.rojo+' vencidos</p>'+
+        barra(r)+
+      '</section>'+
+      (d.tareas.length===0
+        ? '<p class="vacio">Todavía no registra pendientes.</p>'
+        : '<section><h2 class="titulo">Por hacer</h2>'+
+            (abiertas.length===0?'<p class="vacio">Sin pendientes abiertos.</p>':abiertas.map(t=>pintarItem(t,true)).join(""))+
+          '</section>'+
+          (listas.length>0?'<section><h2 class="titulo">Completados</h2>'+listas.map(t=>pintarItem(t,true)).join("")+'</section>':''));
+  }
+
+  const todas = estado.personas.flatMap(p=>p.tareas.map(t=>({...t, quien:p.nombre})));
+  const g = resumen(todas);
+  const vencidas = todas.filter(t=>semaforo(t)==="rojo")
+    .sort((a,b)=>diasRestantes(a.fecha)-diasRestantes(b.fecha)).slice(0,8);
+  const porProceso = PROCESOS.map(p=>{
+    const t = todas.filter(x=>x.proceso===p.id);
+    return Object.assign({}, p, resumen(t));
+  }).filter(p=>p.total>0);
+
+  return '<section class="tarjeta negra">'+
+      '<div class="fila">'+
+        '<div><p class="rotulo">Avance del equipo</p><p class="cifra">'+g.avance+'<small>%</small></p></div>'+
+        '<div class="derecha"><p>'+estado.personas.length+' personas</p><p>'+g.pendientes+' pendientes abiertos</p></div>'+
+      '</div>'+
+      (g.rojo>0?'<p class="alerta">'+g.rojo+' vencidos en el equipo</p>':'')+
+    '</section>'+
+
+    (vencidas.length>0?'<section>'+
+      '<h2 class="titulo" style="color:var(--rojo)">Atender hoy</h2>'+
+      '<div class="urgente">'+vencidas.map(t=>
+        '<div class="u">'+
+          '<span class="punto" style="background:var(--rojo);margin-top:6px"></span>'+
+          '<div><p class="texto">'+esc(t.titulo)+'</p>'+
+          '<p class="quien">'+esc(t.quien)+' · '+corto(t.proceso)+' · '+textoFecha(t.fecha)+'</p></div>'+
+        '</div>').join("")+'</div>'+
+    '</section>':'')+
+
+    '<section>'+
+      '<div class="cab-seccion">'+
+        '<h2 class="titulo" style="margin:0">Por persona</h2>'+
+        '<button class="actualizar" data-accion="recargar">Actualizar</button>'+
+      '</div>'+
+      (estado.personas.length===0
+        ? '<p class="vacio">Nadie ha entrado todavía. Comparte el link con tu equipo y sus tarjetas aparecerán aquí.</p>'
+        : '<div class="rejilla">'+estado.personas.map(p=>{
+            const r = resumen(p.tareas);
+            return '<button class="persona" data-accion="detalle" data-id="'+p.slug+'">'+
+              '<div class="top">'+
+                '<span class="nom">'+esc(p.nombre)+(p.slug===estado.persona.slug?'<span class="tag negro">Tú</span>':'')+'</span>'+
+                '<span class="pct">'+r.avance+'<small>%</small></span>'+
+              '</div>'+
+              barra(r,true)+
+              '<div class="conteos">'+
+                '<span><i class="punto" style="background:'+COLOR.rojo.css+'"></i>'+r.rojo+' vencidos</span>'+
+                '<span><i class="punto" style="background:'+COLOR.amarillo.css+'"></i>'+r.amarillo+' por vencer</span>'+
+                '<span><i class="punto" style="background:'+COLOR.verde.css+'"></i>'+r.verde+' al día</span>'+
+              '</div>'+
+            '</button>';
+          }).join("")+'</div>')+
+    '</section>'+
+
+    (porProceso.length>0?'<section>'+
+      '<h2 class="titulo">Carga por proceso</h2>'+
+      '<div class="tarjeta">'+porProceso.map(p=>
+        '<div class="linea-proc">'+
+          '<div class="cab"><span style="font-weight:500">'+esc(p.nombre)+'</span>'+
+          '<span>'+p.avance+'% · '+p.pendientes+' abiertos</span></div>'+
+          barra(p,true)+
+        '</div>').join("")+'</div>'+
+    '</section>':'');
+}
+
+/* ---------------------------------------------------------------
+   Render
+--------------------------------------------------------------- */
+function render(){
+  if(!estado.persona){ app.innerHTML = vistaIngreso(); return; }
+  const p = estado.persona;
+  app.innerHTML =
+    '<header>'+
+      '<div class="barra">'+
+        '<span class="logo"><span class="pin"></span>Planner del equipo</span>'+
+        '<span style="display:flex;align-items:center;gap:12px">'+
+          '<span class="quien">'+esc(p.nombre)+'</span>'+
+          '<button class="salir" data-accion="salir">Salir</button>'+
+        '</span>'+
+      '</div>'+
+      (p.esLider?'<div class="tabs">'+
+        '<button class="tab'+(estado.vista==="personal"?" on":"")+'" data-accion="vista" data-id="personal">Mi espacio</button>'+
+        '<button class="tab'+(estado.vista==="tablero"?" on":"")+'" data-accion="vista" data-id="tablero">Tablero</button>'+
+      '</div>':'')+
+    '</header>'+
+    '<main>'+(estado.vista==="tablero" && p.esLider ? vistaTablero() : vistaPersonal())+'</main>';
+
+  if(estado.editando){
+    const c = document.getElementById("ed-titulo");
+    if(c){ c.focus(); c.setSelectionRange(c.value.length, c.value.length); }
+  }
+}
+
+/* ---------------------------------------------------------------
+   Acciones
+--------------------------------------------------------------- */
+async function guardarTareas(tareas){
+  estado.persona = Object.assign({}, estado.persona, {tareas});
+  render();
+  try{ await guardarPersona(estado.persona); }catch(e){}
+}
+
+async function entrar(){
+  const campo = document.getElementById("nombre");
+  const nombre = campo ? campo.value.trim() : "";
+  estado.nombreIngreso = campo ? campo.value : "";
+  if(nombre.length<2){ estado.error="Escribe tu nombre para entrar."; render(); return; }
+  estado.error=""; estado.entrando = true; render();
+  try{
+    const slug = slugify(nombre);
+    let p = await leerPersona(slug);
+    if(!p){ p = {slug, nombre, esLider:estado.esLiderIngreso, tareas:[]}; await guardarPersona(p); }
+    else if(p.esLider!==estado.esLiderIngreso){ p.esLider = estado.esLiderIngreso; await guardarPersona(p); }
+    estado.persona = p;
+    estado.vista = "personal";
+  }catch(e){
+    estado.error = "No se pudo conectar. Revisa tu internet e intenta de nuevo.";
+  }
+  estado.entrando = false;
+  render();
+}
+
+function leerBorrador(){
+  const t = document.getElementById("nuevo");
+  const pr = document.getElementById("n-proceso");
+  const ti = document.getElementById("n-tipo");
+  const fe = document.getElementById("n-fecha");
+  if(t) estado.borrador.titulo = t.value;
+  if(pr) estado.borrador.proceso = pr.value;
+  if(ti) estado.borrador.tipo = ti.value;
+  if(fe) estado.borrador.fecha = fe.value;
+}
+
+function agregar(){
+  leerBorrador();
+  const b = estado.borrador;
+  const titulo = b.titulo.trim();
+  if(!titulo){ estado.nuevoAbierto = true; render(); return; }
+  const tarea = {
+    id:"t_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),
+    titulo, proceso:b.proceso,
+    tipo: b.proceso==="general" ? null : b.tipo,
+    fecha:b.fecha, estado:"pendiente", creada:hoyISO()
+  };
+  estado.borrador = {titulo:"", proceso:b.proceso, tipo:b.tipo, fecha:""};
+  estado.nuevoAbierto = false;
+  guardarTareas([tarea].concat(estado.persona.tareas));
+}
+
+function guardarEdicion(id){
+  const tit = document.getElementById("ed-titulo").value.trim();
+  if(!tit) return;
+  const proceso = document.getElementById("ed-proceso").value;
+  const tipoEl = document.getElementById("ed-tipo");
+  const fecha = document.getElementById("ed-fecha").value;
+  estado.editando = null;
+  guardarTareas(estado.persona.tareas.map(t => t.id!==id ? t :
+    Object.assign({}, t, {titulo:tit, proceso, tipo: proceso==="general" ? null : (tipoEl?tipoEl.value:t.tipo), fecha})));
+}
+
+async function cargarEquipo(){
+  estado.cargandoEquipo = true; render();
+  estado.personas = await listarPersonas();
+  estado.cargandoEquipo = false; render();
+}
+
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-accion]");
+  if(!b) return;
+  const a = b.dataset.accion, id = b.dataset.id;
+
+  if(a==="toggle-lider"){
+    const c = document.getElementById("nombre"); if(c) estado.nombreIngreso = c.value;
+    estado.esLiderIngreso = !estado.esLiderIngreso; render();
+  }
+  else if(a==="entrar"){ entrar(); }
+  else if(a==="salir"){
+    estado.persona=null; estado.vista="personal"; estado.detalle=null;
+    estado.esLiderIngreso=false; estado.nombreIngreso=""; estado.error="";
+    render();
+  }
+  else if(a==="vista"){
+    estado.vista = id; estado.detalle = null; render();
+    if(id==="tablero") cargarEquipo();
+  }
+  else if(a==="agregar"){ agregar(); }
+  else if(a==="filtro"){ leerBorrador(); estado.filtro = id; render(); }
+  else if(a==="toggle"){
+    guardarTareas(estado.persona.tareas.map(t => t.id!==id ? t :
+      Object.assign({}, t, {estado: t.estado==="completado" ? "pendiente" : "completado"})));
+  }
+  else if(a==="enproceso"){
+    guardarTareas(estado.persona.tareas.map(t => t.id!==id ? t :
+      Object.assign({}, t, {estado: t.estado==="proceso" ? "pendiente" : "proceso"})));
+  }
+  else if(a==="editar"){ leerBorrador(); estado.editando = id; render(); }
+  else if(a==="cancelar-edicion"){ estado.editando = null; render(); }
+  else if(a==="guardar-edicion"){ guardarEdicion(id); }
+  else if(a==="borrar"){ guardarTareas(estado.persona.tareas.filter(t=>t.id!==id)); }
+  else if(a==="detalle"){ estado.detalle = id; render(); }
+  else if(a==="volver"){ estado.detalle = null; render(); }
+  else if(a==="recargar"){ cargarEquipo(); }
+});
+
+document.addEventListener("keydown", ev => {
+  if(ev.key==="Enter"){
+    if(ev.target.id==="nombre"){ entrar(); }
+    if(ev.target.id==="nuevo"){ agregar(); }
+    if(ev.target.id==="ed-titulo"){ guardarEdicion(document.querySelector('[data-accion="guardar-edicion"]').dataset.id); }
+  }
+  if(ev.key==="Escape" && estado.editando){ estado.editando=null; render(); }
+});
+
+document.addEventListener("focusin", ev => {
+  if(ev.target.id==="nuevo" && !estado.nuevoAbierto){
+    estado.nuevoAbierto = true; render();
+    const c = document.getElementById("nuevo");
+    if(c){ c.focus(); c.setSelectionRange(c.value.length,c.value.length); }
+  }
+});
+
+document.addEventListener("change", ev => {
+  if(ev.target.id==="n-proceso"){ leerBorrador(); render(); const c=document.getElementById("n-proceso"); if(c) c.focus(); }
+});
+
+render();
+</script>
+</body>
+</html>
